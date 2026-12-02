@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireSuperAdminOr403 } from "@/lib/admin";
+import { requireAdminOr401, requireSuperAdminOr403 } from "@/lib/admin";
 import { connectMongo } from "@/lib/mongodb";
 import { SchoolModel } from "@/lib/models/School";
 
@@ -36,13 +36,27 @@ function toDto(doc: {
 }
 
 export async function GET() {
-  const auth = await requireSuperAdminOr403();
+  const auth = await requireAdminOr401();
   if (auth instanceof NextResponse) return auth;
 
   await connectMongo();
 
-  const items = await SchoolModel.find({}).sort({ sortOrder: 1, name: 1 }).lean();
-  return NextResponse.json({ items: items.map(toDto) });
+  if (auth.admin.isSuperAdmin) {
+    const items = await SchoolModel.find({}).sort({ sortOrder: 1, name: 1 }).lean();
+    return NextResponse.json({ items: items.map(toDto) });
+  }
+
+  // School admin: only return their school.
+  if (!auth.admin.schoolId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const school = await SchoolModel.findById(auth.admin.schoolId).lean();
+  if (!school) {
+    return NextResponse.json({ items: [] });
+  }
+
+  return NextResponse.json({ items: [toDto(school)] });
 }
 
 export async function POST(req: Request) {

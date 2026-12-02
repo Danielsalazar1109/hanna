@@ -4,7 +4,7 @@ import { connectMongo } from "@/lib/mongodb";
 import { AppointmentModel, type AppointmentDoc } from "@/lib/models/Appointment";
 import { CounterModel } from "@/lib/models/Counter";
 import { ServiceTypeModel } from "@/lib/models/ServiceType";
-import { SchoolModel } from "@/lib/models/School";
+import { ensureSingleSchoolUclm } from "@/lib/singleSchool";
 
 export const runtime = "nodejs";
 
@@ -131,6 +131,8 @@ async function nextTicket(args: {
 export async function POST(req: Request) {
   await connectMongo();
 
+  const singleSchool = await ensureSingleSchoolUclm();
+
   const body = (await req.json().catch(() => null)) as
     | {
         studentName?: unknown;
@@ -150,14 +152,12 @@ export async function POST(req: Request) {
     typeof body?.studentNumber === "string" ? body.studentNumber.trim() : "";
   const serviceType = typeof body?.serviceType === "string" ? body.serviceType.trim() : "";
   const serviceTypeId = typeof body?.serviceTypeId === "string" ? body.serviceTypeId.trim() : "";
-  const school = typeof body?.school === "string" ? body.school.trim() : "";
-  const schoolId = typeof body?.schoolId === "string" ? body.schoolId.trim() : "";
 
-  if (!studentName || !studentId || !studentNumber || (!serviceType && !serviceTypeId) || (!school && !schoolId)) {
+  if (!studentName || !studentId || !studentNumber || (!serviceType && !serviceTypeId)) {
     return NextResponse.json(
       {
         error:
-          "Full name, student ID, phone number, school, and service type are required.",
+          "Full name, student ID, phone number, and service type are required.",
       },
       { status: 400 }
     );
@@ -176,12 +176,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid service type." }, { status: 400 });
   }
 
-  const validSchool = schoolId
-    ? await SchoolModel.findOne({ _id: schoolId, enabled: true }).lean()
-    : await SchoolModel.findOne({ name: school, enabled: true }).lean();
-  if (!validSchool) {
-    return NextResponse.json({ error: "Invalid school." }, { status: 400 });
-  }
+  const validSchool = singleSchool;
 
   const resolvedServiceTypeName = validServiceType.name;
   const resolvedSchoolName = validSchool.name;

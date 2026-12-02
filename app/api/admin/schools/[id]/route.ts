@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireSuperAdminOr403 } from "@/lib/admin";
+import { requireAdminOr401, requireSuperAdminOr403 } from "@/lib/admin";
 import { connectMongo } from "@/lib/mongodb";
 import { SchoolModel } from "@/lib/models/School";
 
@@ -9,7 +9,7 @@ export async function PATCH(
   req: Request,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireSuperAdminOr403();
+  const auth = await requireAdminOr401();
   if (auth instanceof NextResponse) return auth;
 
   await connectMongo();
@@ -27,11 +27,27 @@ export async function PATCH(
     dailyCapacity?: number;
   } = {};
 
-  if (typeof body?.name === "string") update.name = body.name.trim();
-  if (typeof body?.enabled === "boolean") update.enabled = body.enabled;
-  if (Number.isFinite(Number(body?.sortOrder))) update.sortOrder = Number(body?.sortOrder);
-  if (Number.isFinite(Number(body?.dailyCapacity))) {
-    update.dailyCapacity = Number(body?.dailyCapacity);
+  if (auth.admin.isSuperAdmin) {
+    if (typeof body?.name === "string") update.name = body.name.trim();
+    if (typeof body?.enabled === "boolean") update.enabled = body.enabled;
+    if (Number.isFinite(Number(body?.sortOrder))) update.sortOrder = Number(body?.sortOrder);
+    if (Number.isFinite(Number(body?.dailyCapacity))) {
+      update.dailyCapacity = Number(body?.dailyCapacity);
+    }
+  } else {
+    // School admin: only allow editing dailyCapacity for their own school.
+    if (!auth.admin.schoolId || String(auth.admin.schoolId) !== id) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (Number.isFinite(Number(body?.dailyCapacity))) {
+      update.dailyCapacity = Number(body?.dailyCapacity);
+    }
+    if (update.dailyCapacity === undefined) {
+      return NextResponse.json(
+        { error: "dailyCapacity is required." },
+        { status: 400 }
+      );
+    }
   }
 
   if (update.name !== undefined && !update.name) {

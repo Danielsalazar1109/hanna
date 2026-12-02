@@ -24,6 +24,9 @@ function isErrorResponse(data: unknown): data is ErrorResponse {
 export default function AdminSchoolsPage() {
   const router = useRouter();
 
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [adminSchoolId, setAdminSchoolId] = useState<string | null>(null);
+
   const [items, setItems] = useState<SchoolItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,13 +132,19 @@ export default function AdminSchoolsPage() {
       fetch("/api/admin/me", { credentials: "include" })
         .then((r) => r.json().catch(() => null))
         .then((data: unknown) => {
-          const isSuperAdmin = Boolean(
-            (data as { isSuperAdmin?: unknown } | null)?.isSuperAdmin
-          );
-          if (!isSuperAdmin) {
+          const me = data as { isSuperAdmin?: unknown; schoolId?: unknown } | null;
+          const superAdmin = Boolean(me?.isSuperAdmin);
+          const schoolId = typeof me?.schoolId === "string" ? me.schoolId : null;
+
+          setIsSuperAdmin(superAdmin);
+          setAdminSchoolId(schoolId);
+
+          // If not super admin and not tied to a school, keep old behavior.
+          if (!superAdmin && !schoolId) {
             router.replace("/admin/dashboard");
             return;
           }
+
           void load();
         })
         .catch(() => {
@@ -151,7 +160,9 @@ export default function AdminSchoolsPage() {
           Schools
         </h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Manage schools shown to students when booking.
+          {isSuperAdmin
+            ? "Manage schools shown to students when booking."
+            : "Set your school's daily capacity (0 = unlimited)."}
         </p>
       </div>
 
@@ -162,6 +173,7 @@ export default function AdminSchoolsPage() {
       ) : null}
 
       <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+        {isSuperAdmin ? (
         <div className="grid gap-3 sm:grid-cols-3">
           <input
             value={newName}
@@ -191,6 +203,7 @@ export default function AdminSchoolsPage() {
             Add
           </button>
         </div>
+        ) : null}
 
         <div className="mt-6">
           {/* Mobile: cards */}
@@ -212,7 +225,9 @@ export default function AdminSchoolsPage() {
                       </div>
                       <input
                         defaultValue={it.name}
+                        disabled={!isSuperAdmin}
                         onBlur={(e) => {
+                          if (!isSuperAdmin) return;
                           const v = e.target.value.trim();
                           if (v && v !== it.name) void patch(it.id, { name: v });
                         }}
@@ -247,7 +262,9 @@ export default function AdminSchoolsPage() {
                         <input
                           defaultValue={String(it.sortOrder)}
                           inputMode="numeric"
+                          disabled={!isSuperAdmin}
                           onBlur={(e) => {
+                            if (!isSuperAdmin) return;
                             const v = Number(e.target.value);
                             if (Number.isFinite(v) && v !== it.sortOrder) {
                               void patch(it.id, { sortOrder: v });
@@ -262,7 +279,11 @@ export default function AdminSchoolsPage() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => void patch(it.id, { enabled: !it.enabled })}
+                          onClick={() => {
+                            if (!isSuperAdmin) return;
+                            void patch(it.id, { enabled: !it.enabled });
+                          }}
+                          disabled={!isSuperAdmin}
                           className={`mt-1 inline-flex h-10 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold ${
                             it.enabled
                               ? "bg-emerald-600 text-white hover:bg-emerald-500"
@@ -274,13 +295,15 @@ export default function AdminSchoolsPage() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => void remove(it.id)}
-                      className="inline-flex h-10 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-800 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200 dark:hover:bg-red-950"
-                    >
-                      Delete
-                    </button>
+                    {isSuperAdmin ? (
+                      <button
+                        type="button"
+                        onClick={() => void remove(it.id)}
+                        className="inline-flex h-10 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-800 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200 dark:hover:bg-red-950"
+                      >
+                        Delete
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               ))
@@ -326,7 +349,9 @@ export default function AdminSchoolsPage() {
                     <td className="border-b border-zinc-100 py-3 pr-3 font-medium text-zinc-950 dark:border-zinc-900 dark:text-zinc-50">
                       <input
                         defaultValue={it.name}
+                        disabled={!isSuperAdmin}
                         onBlur={(e) => {
+                          if (!isSuperAdmin) return;
                           const v = e.target.value.trim();
                           if (v && v !== it.name) void patch(it.id, { name: v });
                         }}
@@ -350,7 +375,9 @@ export default function AdminSchoolsPage() {
                       <input
                         defaultValue={String(it.sortOrder)}
                         inputMode="numeric"
+                        disabled={!isSuperAdmin}
                         onBlur={(e) => {
+                          if (!isSuperAdmin) return;
                           const v = Number(e.target.value);
                           if (Number.isFinite(v) && v !== it.sortOrder) {
                             void patch(it.id, { sortOrder: v });
@@ -362,7 +389,11 @@ export default function AdminSchoolsPage() {
                     <td className="border-b border-zinc-100 py-3 pr-3 dark:border-zinc-900">
                       <button
                         type="button"
-                        onClick={() => void patch(it.id, { enabled: !it.enabled })}
+                        onClick={() => {
+                          if (!isSuperAdmin) return;
+                          void patch(it.id, { enabled: !it.enabled });
+                        }}
+                        disabled={!isSuperAdmin}
                         className={`inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm font-semibold ${
                           it.enabled
                             ? "bg-emerald-600 text-white hover:bg-emerald-500"
@@ -373,13 +404,15 @@ export default function AdminSchoolsPage() {
                       </button>
                     </td>
                     <td className="border-b border-zinc-100 py-3 dark:border-zinc-900">
-                      <button
-                        type="button"
-                        onClick={() => void remove(it.id)}
-                        className="inline-flex h-9 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-800 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200 dark:hover:bg-red-950"
-                      >
-                        Delete
-                      </button>
+                      {isSuperAdmin ? (
+                        <button
+                          type="button"
+                          onClick={() => void remove(it.id)}
+                          className="inline-flex h-9 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-800 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200 dark:hover:bg-red-950"
+                        >
+                          Delete
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))

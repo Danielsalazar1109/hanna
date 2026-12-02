@@ -72,12 +72,12 @@ function isPlausiblePhone(raw: string): boolean {
 }
 
 
-type Step = "school" | "studentId" | "namePhone" | "service" | "confirmed";
+type Step = "studentId" | "namePhone" | "service" | "confirmed";
 
 export default function StudentQueueTicketPage() {
   const router = useRouter();
 
-  const [step, setStep] = useState<Step>("school");
+  const [step, setStep] = useState<Step>("studentId");
 
   const [studentId, setStudentId] = useState("");
   const [studentName, setStudentName] = useState("");
@@ -287,7 +287,6 @@ export default function StudentQueueTicketPage() {
   }, [step, confirmation?.studentId]);
 
   const titleByStep: Record<Step, string> = {
-    school: "Select School",
     studentId: "Enter your Student ID",
     namePhone: "Enter your information",
     service: "Select Service Type",
@@ -295,7 +294,6 @@ export default function StudentQueueTicketPage() {
   };
 
   const subtitleByStep: Record<Step, string> = {
-    school: "Select your school from the following list.",
     studentId: "Please provide your Student ID.",
     namePhone: "Please provide your name and phone number.",
     service: "Select the service type you need.",
@@ -415,7 +413,7 @@ export default function StudentQueueTicketPage() {
       setStudentNumber("");
       setServiceTypeId(serviceTypes[0]?.id ?? "");
 
-      setStep("school");
+      setStep("studentId");
     } catch (e) {
       setCancelError(String(e));
     } finally {
@@ -587,14 +585,7 @@ export default function StudentQueueTicketPage() {
                   </div>
 
               <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-50">
-                School: <span className="font-semibold">{schools.find((s) => s.id === schoolId)?.name ?? ""}</span>
-                <button
-                  type="button"
-                  onClick={() => setStep("school")}
-                  className="ml-3 text-sm font-semibold text-zinc-700 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-50"
-                >
-                  Edit
-                </button>
+                School: <span className="font-semibold">{schools[0]?.name ?? "UCLM"}</span>
               </div>
                   <div className="mt-2 text-6xl font-bold text-blue-900">
                     {confirmation.ticketNumber}
@@ -785,16 +776,7 @@ export default function StudentQueueTicketPage() {
             <form className="mt-6 grid gap-5" onSubmit={lookup}>
               <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-50">
                 School:{" "}
-                <span className="font-semibold">
-                  {schools.find((s) => s.id === schoolId)?.name ?? "(not selected)"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setStep("school")}
-                  className="ml-3 text-sm font-semibold text-zinc-700 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-50"
-                >
-                  Edit
-                </button>
+                <span className="font-semibold">{schools[0]?.name ?? "UCLM"}</span>
               </div>
 
               <div className="grid gap-2">
@@ -812,15 +794,8 @@ export default function StudentQueueTicketPage() {
               <div className="flex flex-col gap-3">
                 <div className="flex flex-row gap-3 mx-auto">
                   <button
-                    type="button"
-                    onClick={() => setStep("school")}
-                    className="inline-flex h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-10 text-sm font-semibold text-zinc-900 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:bg-zinc-900"
-                  >
-                    Back
-                  </button>
-                  <button
                     type="submit"
-                    disabled={submitting || !schoolId}
+                    disabled={submitting}
                     className="inline-flex h-11 items-center justify-center rounded-xl bg-blue-800 px-10 text-sm font-semibold text-white hover:bg-blue-600 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
                   >
                     {submitting ? "Checking…" : "Continue"}
@@ -898,69 +873,6 @@ export default function StudentQueueTicketPage() {
                 >
                   Continue
                 </button>
-                </div>
-              </div>
-            </form>
-          ) : null}
-
-          {step === "school" ? (
-            <form
-              className="mt-6 grid gap-5"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setStep("studentId");
-              }}
-            >
-              <div className="grid gap-2">
-                <label className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
-                  School
-                </label>
-
-                {schoolsError ? (
-                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                    {schoolsError}
-                  </div>
-                ) : null}
-
-                {!schools.length ? (
-                  <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
-                    Loading schools…
-                  </div>
-                ) : (
-                  <div role="radiogroup" aria-label="School" className="grid gap-2">
-                    {schools.map((s) => {
-                      const selected = schoolId === s.id;
-
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          onClick={() => setSchoolId(s.id)}
-                          className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm shadow-sm transition ${
-                            selected
-                              ? "border-blue-700 bg-blue-50 text-zinc-900 dark:border-blue-400 dark:bg-blue-950/40 dark:text-zinc-50"
-                              : "border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:bg-zinc-900"
-                          }`}
-                        >
-                          <span className={selected ? "font-semibold" : ""}>{s.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-row gap-3 mx-auto">
-                  <button
-                    type="submit"
-                    disabled={!schoolId || submitting || !schools.length}
-                    className="inline-flex h-11 items-center justify-center rounded-xl bg-blue-800 px-10 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
-                  >
-                    Continue
-                  </button>
                 </div>
               </div>
             </form>

@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { ADMIN_TOKEN_COOKIE, signAdminToken } from "@/lib/auth";
+import { ensureBootstrapAdmin, ensureSingleSchoolUclm } from "@/lib/singleSchool";
 import { connectMongo } from "@/lib/mongodb";
 import { AdminModel } from "@/lib/models/Admin";
 
@@ -22,6 +23,9 @@ export async function POST(req: Request) {
   }
 
   await connectMongo();
+
+  const school = await ensureSingleSchoolUclm();
+  await ensureBootstrapAdmin({ schoolId: school._id });
 
   const admin = await AdminModel.findOne({ username }).lean();
   if (!admin) {

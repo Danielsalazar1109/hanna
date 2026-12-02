@@ -1,21 +1,21 @@
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
-import { SchoolModel } from "@/lib/models/School";
+import { ensureSingleSchoolUclm } from "@/lib/singleSchool";
 
 export const runtime = "nodejs";
 
 export async function GET() {
   await connectMongo();
 
-  const items = await SchoolModel.find({ enabled: true })
-    .sort({ sortOrder: 1, name: 1 })
-    .lean();
+  const school = await ensureSingleSchoolUclm();
 
   return NextResponse.json({
-    items: items.map((i) => ({
-      id: String(i._id),
-      name: i.name,
-      sortOrder: i.sortOrder,
-    })),
+    items: [
+      {
+        id: String(school._id),
+        name: school.name,
+        sortOrder: school.sortOrder,
+      },
+    ],
   });
 }
